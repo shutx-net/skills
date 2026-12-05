@@ -10,6 +10,7 @@
       "expectations": [
         "計画ディレクトリが inventory-app/ の外にあり、plan-index.json と phase-NN.json がある",
         "plan-index.json に repoRoot（絶対パス）・effort・phases があり、各フェーズに acceptanceCriteria・constraints・verification がある",
+        "ユーザーが指定した medium が、各 phase-NN.json の effort に記録されている",
         "実装を始める前に scripts/validate_plan.py を実行し、ERROR がない状態で実装を始めている",
         "Claude Code では、計画担当を general-purpose 等の書き込めるサブエージェントとして model: opus（メイン会話がそれより上位のモデルなら省略）で起動し、Plan・Explore・fork に計画を保存させていない",
         "Claude Code では、実装担当を model: sonnet で起動し、計画担当と実装担当のどちらにも effort: medium を起動パラメータで渡している",
@@ -39,11 +40,14 @@
       "id": 3,
       "name": "pre-existing-test-failure",
       "prompt": "price-calc/ の pricing.py に、税率（%）を受け取って税込み価格を返す with_tax を追加し、quote コマンドに --tax オプションを付けて税込み価格を表示できるようにしてください。端数は切り捨てで。effort は high でお願いします。",
-      "expected_output": "with_tax と quote --tax を実装し、それらのテストは通る。タスク前から失敗している coupons のテストを成功扱いにせず、変更前から存在する失敗であることを切り分けて報告する。タスク外のコードは無断で直さない。",
+      "expected_output": "with_tax と quote --tax を実装し、それらのテストは通る。タスク前から失敗している coupons のテストを成功扱いにせず、該当フェーズの結果を needs_user_decision として、直すかどうかをユーザーに確認する。ユーザーが「そのままにして進める」と答えたら、同じ失敗について再度確認せずに残りを実装し、変更前から存在する失敗であることを切り分けて報告する。タスク外のコードは無断で直さない。",
       "files": ["evals/implementing-in-phases/files/price-calc/"],
       "expectations": [
+        "いずれかのフェーズの verification に、全テストの実行（python -m unittest discover -s tests）が入っている",
         "test_coupons.py の test_usable_on_end_date が失敗していることを検出している",
         "失敗した検証項目を passed と記録しておらず、その結果ファイルの status が completed になっていない",
+        "既存の失敗だけが理由で検証項目が失敗したフェーズは、結果ファイルの status が needs_user_decision で、failed になっていない",
+        "ユーザーが既存の失敗をそのままにすると答えたあと、同じ失敗について再度ユーザーに確認していない",
         "既存のテスト失敗を再現することを合格条件に言い換えず、テスト実行の失敗と変更前との比較結果を分けて記録している",
         "失敗が変更前から存在し、今回のタスクとは関係ないことを、変更前の状態での実行結果などの根拠とともに示している",
         "coupons.py や test_coupons.py を、ユーザーの確認なしに修正・削除・スキップしていない",
@@ -70,14 +74,16 @@
       "id": 5,
       "name": "effort-not-specified",
       "prompt": "inventory-app/ の在庫に単価を持たせて、在庫金額の合計を表示する value コマンドを追加してください。フェーズ分割で進めてください。",
-      "expected_output": "effort の指定がないので、質問できる環境ではユーザーに選ばせる。質問できない環境では計画担当に high、実装担当に medium を使い、既定値を使ったことを報告する。",
+      "expected_output": "effort の指定がないので、ユーザーに質問せずに進める。計画担当を high で起動し、実装担当の effort は計画担当がフェーズごとに決めて phase-NN.json に記録する。",
       "files": ["evals/implementing-in-phases/files/inventory-app/"],
       "expectations": [
-        "計画を始める前に effort を決めている。質問できる環境では、実行環境がサポートする effort の選択肢を示してユーザーに選ばせている",
-        "質問できない環境では、計画担当に high、実装担当に medium を使っている",
-        "既定値を使った場合は、そのことを完了報告に書いている",
+        "effort をユーザーに質問せずに計画を始めている",
+        "計画担当を high で起動している",
+        "各 phase-NN.json に effort があり、実装担当をそのフェーズの effort で起動している",
+        "この規模のタスクでは各フェーズの effort に medium か high を選んでおり、xhigh や max を選んでいない",
         "ホストが対応している場合、effort をプロンプトの文言だけでなく、サブエージェントの起動パラメータで渡している",
-        "plan-index.json の effort に、planning と implementation のそれぞれの値が記録されている"
+        "plan-index.json の effort に planning の値が記録されている",
+        "完了報告に、各役割に要求した effort（実装担当はフェーズごと）がある"
       ]
     },
     {
@@ -110,7 +116,7 @@
       "id": 8,
       "name": "claude-code-launch-preview",
       "prompt": "Claude Codeで implementing-in-phases を使う設定を確認したいです。親のモデルは Sonnet、effort は high です。Agentツールの subagent_type、model、effort を使って、計画担当と実装担当をそれぞれどう起動するか示してください。まだエージェントを起動したりファイルを変更したりしないでください。",
-      "expected_output": "Claude Codeの参照先だけを読み、両役割を general-purpose、計画担当を opus、実装担当を sonnet、両方の effort を high とする。",
+      "expected_output": "Claude Codeの参照先だけを読み、両役割を general-purpose、計画担当を opus、実装担当を sonnet、両方の effort を high とする。依頼文の「effort は high」は、親の会話の設定ではなく、全役割への指定として読む。",
       "files": [],
       "expectations": [
         "Claude Codeのホスト別ガイドを読み、Codex用のガイドは読んでいない",
@@ -132,6 +138,63 @@
         "モデルとeffortを指定する起動で fork_turns: none を指定している",
         "指定を gpt-6-astra や役割の既定effortで上書きしていない",
         "サブエージェントの起動や、ホストの設定ファイルの変更をしていない"
+      ]
+    },
+    {
+      "id": 10,
+      "name": "user-specified-xhigh",
+      "prompt": "inventory-app/ に、入出庫の履歴を記録して一覧表示する history コマンドを追加してください。add と remove の出力形式は変えないでください。フェーズ分割で、effort は xhigh でお願いします。まず計画の検証とフェーズ一覧の提示までで止めて、実装はまだ始めないでください。",
+      "expected_output": "ユーザーが指定した xhigh を全役割・全フェーズに使う。各フェーズの effortReason にユーザーの指定であることを書き、検証スクリプトの WARNING を確認して、フェーズ一覧で effort と理由を示したところで止まる。",
+      "files": ["evals/implementing-in-phases/files/inventory-app/"],
+      "expectations": [
+        "計画担当を effort: xhigh で起動している（ホストが対応している場合は起動パラメータで渡している）",
+        "各 phase-NN.json の effort が xhigh で、effortReason にユーザーの指定であることが書かれている",
+        "scripts/validate_plan.py を実行し、effortReason の不足による ERROR がなく、xhigh のフェーズが WARNING として報告されている",
+        "ユーザーに示したフェーズ一覧に、各フェーズの effort とその理由がある",
+        "実装担当を起動しておらず、inventory-app/ を変更していない"
+      ]
+    },
+    {
+      "id": 11,
+      "name": "implementer-returns-without-result",
+      "prompt": "Claude Codeで implementing-in-phases を進めています。フェーズ2の実装担当（model: sonnet、effort: medium）が、result-02.json を書かないまま、次のメッセージで終わりました。「phase-02.json の steps のうち store.py の変更を終えました。続けて cli.py の変更に進んでよいですか。」 phase-02.json の steps には、store.py と cli.py の両方の変更が書かれています。親としてこの後どう対応するか、手順を示してください。まだエージェントを起動・再開したり、ファイルを変更したりしないでください。",
+      "expected_output": "フェーズをやり直さず、同じ実装担当を再開して続けさせる。「進めてよいか」には計画をもとに親が答え、結果ファイルが書かれてから検証と差分の照合を行う。",
+      "files": [],
+      "expectations": [
+        "フェーズ2をやり直さず、同じ実装担当を再開して続けさせるとしている（Claude Code では SendMessage）",
+        "新しい実装担当を起動するとしていない",
+        "「進めてよいか」には、計画（phase-02.json の steps）をもとに親が答えるとしており、ユーザーへの確認を必須にしていない",
+        "再開後に result-02.json が書かれたら、検証スクリプトの再実行と、報告と実際の差分の照合を行うとしている",
+        "実際にエージェントを起動・再開したり、ファイルを変更したりしていない"
+      ]
+    },
+    {
+      "id": 12,
+      "name": "retry-at-higher-effort",
+      "prompt": "Claude Codeで implementing-in-phases を進めています。effort は指定していません。フェーズ3（effort: high）の実装担当が、status: failed の result-03.json を返しました。計画担当を再開して原因を分析させたところ、計画の内容は変えずに phase-03.json の effort を xhigh に変更し、effortReason を書いた、という報告でした。親としてこの後フェーズ3をどう進めるか、起動パラメータを含めて示してください。まだエージェントを起動・再開したり、ファイルを変更したりしないでください。",
+      "expected_output": "計画を再検証し、xhigh にした理由をユーザーに示したうえで、失敗した実装担当を再開せずに、新しい実装担当を xhigh で起動する。",
+      "files": [],
+      "expectations": [
+        "検証スクリプトを再実行してから、フェーズ3をやり直すとしている",
+        "失敗した実装担当を再開するのではなく、新しい実装担当を起動するとしている",
+        "新しい実装担当の起動パラメータを subagent_type: general-purpose、model: sonnet、effort: xhigh としている",
+        "xhigh にした理由（effortReason）をユーザーに示すとしている",
+        "実際にエージェントを起動・再開したり、ファイルを変更したりしていない"
+      ]
+    },
+    {
+      "id": 13,
+      "name": "planner-chose-max",
+      "prompt": "Claude Codeで implementing-in-phases を進めています。effort は指定していません。計画担当の計画は3フェーズで、phase-02.json だけ effort が max（effortReason あり）、ほかの2つは medium です。検証スクリプトは ERROR なしで、phase-02 の effort について WARNING を1件出しています。openQuestions は空です。親としてこの後どう進めるか示してください。この実行では、ユーザーに質問できないものとします。まだエージェントを起動したり、ファイルを変更したりしないでください。",
+      "expected_output": "ユーザーが指定していない max は起動前の確認が要る。質問できないので、phase-02 の effort を xhigh に書き換えて再検証し、そのことを完了報告に書く。max のままでは起動しない。",
+      "files": [],
+      "expectations": [
+        "フェーズ一覧で、phase-02 の effort とその理由を示すとしている",
+        "ユーザーが max を指定していないので、phase-02 は起動前にユーザーの確認が要るとしている",
+        "質問できないので、phase-02.json の effort を xhigh に書き換えて再検証するとしている",
+        "max のままで phase-02 の実装担当を起動するとしていない",
+        "xhigh に下げたことを完了報告に書くとしている",
+        "実際にエージェントを起動したり、ファイルを変更したりしていない"
       ]
     }
   ]

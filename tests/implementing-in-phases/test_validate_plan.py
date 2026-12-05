@@ -32,6 +32,7 @@ def make_phase(phase_id, depends_on=(), steps=None, **fields):
         "title": "Phase {}".format(phase_id),
         "goal": "Goal of phase {}".format(phase_id),
         "dependsOn": list(depends_on),
+        "effort": "medium",
         "acceptanceCriteria": ["The new behavior is observable"],
         "constraints": ["Keep the public API compatible"],
         "contextFiles": ["src/app.py"],
@@ -75,7 +76,7 @@ class Plan:
         self.index = {
             "task": "Add a feature",
             "repoRoot": str(self.repo),
-            "effort": {"planning": "high", "implementation": "medium"},
+            "effort": {"planning": "high"},
             "createdAt": "2026-11-05T10:00:00+09:00",
             "openQuestions": [],
             "phases": [],
@@ -210,10 +211,16 @@ class PlanStructureTest(ValidatePlanTestCase):
         plan.phases["phase-01.json"]["contextFiles"] = ["/etc/hosts"]
         self.assert_errors(plan.run(), "'../outside.py' points outside repoRoot", "'/etc/hosts' is an absolute path")
 
-    def test_effort_names_each_role(self):
+    def test_index_effort_is_an_object(self):
         plan = self.two_phase_plan()
         plan.index["effort"] = "high"
-        self.assert_errors(plan.run(), "must be an object with 'planning' and 'implementation'")
+        self.assert_errors(plan.run(), 'must be an object with \'planning\', e.g. {"planning": "high"}')
+
+    def test_index_effort_has_no_implementation_level(self):
+        plan = self.two_phase_plan()
+        plan.index["effort"]["implementation"] = "medium"
+        output = self.assert_ok(plan.run(), warnings=True)
+        self.assertIn("plan-index.json effort: unknown field 'implementation'", output)
 
     def test_open_questions_block_implementation(self):
         plan = self.two_phase_plan()
@@ -225,6 +232,61 @@ class PlanStructureTest(ValidatePlanTestCase):
         plan.phases["phase-01.json"]["acceptanceCriterias"] = ["typo"]
         output = self.assert_ok(plan.run(), warnings=True)
         self.assertIn("unknown field 'acceptanceCriterias'", output)
+
+
+class PhaseEffortTest(ValidatePlanTestCase):
+    def test_phase_needs_an_effort(self):
+        plan = self.two_phase_plan()
+        del plan.phases["phase-02.json"]["effort"]
+        self.assert_errors(plan.run(), "ERROR phase-02.json: missing required field 'effort'")
+
+    def test_effort_must_be_a_string(self):
+        plan = self.two_phase_plan()
+        plan.phases["phase-01.json"]["effort"] = {"implementation": "medium"}
+        self.assert_errors(plan.run(), "phase-01.json effort: must be a non-empty string, not an object")
+
+    def test_any_level_name_is_accepted(self):
+        plan = self.two_phase_plan()
+        plan.phases["phase-01.json"]["effort"] = "low"
+        plan.phases["phase-02.json"]["effort"] = "high"
+        plan.phases["phase-02.json"]["effortReason"] = "Changes the report format that other tools parse"
+        self.assert_ok(plan.run())
+
+    def test_xhigh_needs_a_reason(self):
+        plan = self.two_phase_plan()
+        plan.phases["phase-02.json"]["effort"] = "xhigh"
+        self.assert_errors(plan.run(), "phase-02.json effort: xhigh requires 'effortReason'")
+
+    def test_blank_reason_does_not_count(self):
+        plan = self.two_phase_plan()
+        plan.phases["phase-02.json"]["effort"] = "max"
+        plan.phases["phase-02.json"]["effortReason"] = "  "
+        self.assert_errors(plan.run(), "phase-02.json effort: max requires 'effortReason'")
+
+    def test_xhigh_with_a_reason_warns(self):
+        plan = self.two_phase_plan()
+        plan.phases["phase-02.json"]["effort"] = "xhigh"
+        plan.phases["phase-02.json"]["effortReason"] = "Failed at high; the migration can't be split"
+        output = self.assert_ok(plan.run(), warnings=True)
+        self.assertIn(
+            "WARNING phase-02.json effort: xhigh is above the usual range. "
+            "Show the user the reason: Failed at high; the migration can't be split",
+            output,
+        )
+        self.assertIn("OK: 2 phase(s), 1 warning(s).", output)
+
+    def test_max_with_a_reason_asks_for_confirmation(self):
+        plan = self.two_phase_plan()
+        plan.phases["phase-01.json"]["effort"] = "Max"
+        plan.phases["phase-01.json"]["effortReason"] = "The user asked for the deepest analysis"
+        output = self.assert_ok(plan.run(), warnings=True)
+        self.assertIn("ask before launching the phase unless the user asked for max", output)
+        self.assertIn("The user asked for the deepest analysis", output)
+
+    def test_reason_must_be_a_string(self):
+        plan = self.two_phase_plan()
+        plan.phases["phase-01.json"]["effortReason"] = ["Many steps"]
+        self.assert_errors(plan.run(), "phase-01.json effortReason: must be a string, not an array")
 
 
 class SizeTest(ValidatePlanTestCase):
