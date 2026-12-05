@@ -30,7 +30,9 @@ RESULT_STATUSES = (
     "failed",
 )
 ESCALATION_STATUSES = ("needs_replan", "needs_user_decision", "blocked", "failed")
-EFFORT_ROLES = ("planning", "implementation")
+EFFORT_ROLES = ("planning",)
+# Levels above the usual range. A phase at one of them must say why.
+REASONED_EFFORTS = ("xhigh", "max")
 
 INDEX_KEYS = ("task", "repoRoot", "effort", "createdAt", "openQuestions", "phases")
 INDEX_PHASE_KEYS = ("id", "file", "title", "dependsOn")
@@ -39,6 +41,8 @@ PHASE_KEYS = (
     "title",
     "goal",
     "dependsOn",
+    "effort",
+    "effortReason",
     "acceptanceCriteria",
     "constraints",
     "contextFiles",
@@ -324,16 +328,15 @@ def check_repo_root(report, plan_dir, index):
 
 def check_effort(report, index):
     where = "{} effort".format(INDEX_FILE)
-    example = '{"planning": "high", "implementation": "medium"}'
     if "effort" not in index:
-        report.error(INDEX_FILE, "missing required field 'effort'; record the level for each role, e.g. {}".format(example))
+        report.error(INDEX_FILE, "missing required field 'effort'; record the planner's level, e.g. {\"planning\": \"high\"}")
         return
     effort = index["effort"]
     if isinstance(effort, str):
         report.error(
             where,
-            "must be an object with 'planning' and 'implementation'; for one level for both roles use "
-            '{{"planning": "{0}", "implementation": "{0}"}}'.format(effort),
+            "must be an object with 'planning', e.g. {{\"planning\": \"{}\"}}; "
+            "each phase file records its implementer's level in 'effort'".format(effort),
         )
         return
     if not check_object(report, where, effort):
@@ -459,6 +462,7 @@ def check_phase_file(report, plan_dir, entry):
             "{} differs from {} in {}".format(json.dumps(sorted(depends_on)), json.dumps(sorted(entry.depends_on)), INDEX_FILE),
         )
     get_text(report, label, data, "goal")
+    check_phase_effort(report, label, data)
     get_text_list(report, label, data, "acceptanceCriteria", allow_empty=False)
     get_text_list(report, label, data, "constraints", allow_empty=True, hint="; use [] when there are none")
     context_files = path_list(report, label, data, "contextFiles", hint="; use [] when the steps are enough")
@@ -471,6 +475,37 @@ def check_phase_file(report, plan_dir, entry):
     if "notes" in data and not isinstance(data["notes"], str):
         report.error("{} notes".format(label), "must be a string, not {}".format(json_type(data["notes"])))
     return phase
+
+
+def check_phase_effort(report, label, data):
+    where = "{} effort".format(label)
+    if "effort" not in data:
+        report.error(label, "missing required field 'effort'; set the level this phase's implementer runs at, e.g. \"medium\"")
+        effort = None
+    else:
+        effort = data["effort"]
+        if not is_text(effort):
+            report.error(where, "must be a non-empty string, not {}".format(describe(effort)))
+            effort = None
+    reason = data.get("effortReason")
+    if "effortReason" in data and not isinstance(reason, str):
+        report.error("{} effortReason".format(label), "must be a string, not {}".format(json_type(reason)))
+        reason = None
+    if effort is None:
+        return
+    level = effort.strip().lower()
+    if level not in REASONED_EFFORTS:
+        return
+    if not is_text(reason):
+        report.error(where, "{} requires 'effortReason': why the phase needs that level".format(level))
+    elif level == "max":
+        report.warning(
+            where,
+            "max is the highest level. Show the user the reason, and ask before launching "
+            "the phase unless the user asked for max: {}".format(reason.strip()),
+        )
+    else:
+        report.warning(where, "{} is above the usual range. Show the user the reason: {}".format(level, reason.strip()))
 
 
 def check_steps(report, label, data, phase):
