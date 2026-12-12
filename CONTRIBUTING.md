@@ -30,6 +30,7 @@ scripts/
 ├── sync-skills.sh                # Sync source files; --check detects drift
 ├── lint-skills.sh                # Validate manifests and skill conventions
 ├── test-skill-scripts.sh         # Run the tests in tests/
+├── check-version-bump.sh         # Fail when a changed skill keeps its plugin version
 └── check-codex-plugins.mjs        # Check Codex metadata; --install tests installation
 ```
 
@@ -42,7 +43,7 @@ For the same reason, use only Agent Skills specification fields in frontmatter: 
 ## Editing a skill
 
 1. Edit `skills/<name>/`. Do not edit generated copies.
-2. Bump `version` in both `plugins/<name>/.claude-plugin/plugin.json` and `plugins/<name>/plugin.json` to the same value. Use a patch bump for fixes and a minor bump for new features or behavior changes. CI checks that `name`, `version`, `description`, `author`, and `keywords` match across both manifests.
+2. Bump `version` in both `plugins/<name>/.claude-plugin/plugin.json` and `plugins/<name>/plugin.json` to the same value. Use a patch bump for fixes and a minor bump for new features or behavior changes. Claude Code updates an installed plugin only when this version changes, so bump it for every change, including typo fixes. CI checks that `name`, `version`, `description`, `author`, and `keywords` match across both manifests, and fails a pull request that changes `skills/<name>/` without changing the version.
 3. Sync the generated copies:
 
    ```bash
@@ -62,6 +63,12 @@ CI runs `./scripts/sync-skills.sh --check` and fails if generated files differ f
 ```
 
 `lint-skills.sh` also checks that the paths SKILL.md references exist: every `LOAD references/...`, and every backtick-quoted path that starts with `references/`, `scripts/`, `templates/`, or `assets/`. A path that ends with `/` must be a directory. Paths containing other characters, such as placeholders like `templates/<style>/`, are skipped.
+
+On pull requests, CI runs `./scripts/check-version-bump.sh origin/<base-branch>`. For each skill whose `skills/<name>/` changed since the merge base, it fails if `version` in `plugins/<name>/.claude-plugin/plugin.json` is unchanged. Plugins without a manifest at the merge base, such as new or renamed ones, and deleted skills are skipped. It compares committed changes only, so commit before running it locally:
+
+```bash
+./scripts/check-version-bump.sh origin/main
+```
 
 Scripts bundled in `skills/<name>/scripts/` run on every host the skill supports. Write them for the Python 3 standard library or POSIX sh. SKILL.md should reference them by paths relative to the skill directory, such as `scripts/<file>`, and say what to do when they can't run. Claude Code replaces `${CLAUDE_SKILL_DIR}` in SKILL.md with the absolute path of the skill directory, but other hosts leave it as written. If SKILL.md uses it, write it once, give the equivalent for other hosts alongside it (such as the directory containing SKILL.md), and do not phrase a sentence as a condition on the variable name. A script that a later step of the workflow runs may be copied into the working directory early, while the skill's location is certain, and the workflow may run that copy; implementing-in-phases copies `validate_plan.py` into the plan directory this way. For that reason, bundled scripts must not depend on their own location (`__file__`). Put their tests in `tests/<name>/test_*.py`. CI runs them with `./scripts/test-skill-scripts.sh`.
 

@@ -93,6 +93,22 @@ jobs:
       - name: Check generated skills are in sync with SSoT
         run: ./scripts/sync-skills.sh --check
 
+  version-bump:
+    name: Check plugin version bumps
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      # マージベースを求めるため、ベースブランチを含む履歴をすべて取得する
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      # Claude Code は plugin.json の version が変わるまで、インストール済みのプラグインを更新しない
+      - name: Require a version bump for changed skills
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: ./scripts/check-version-bump.sh "origin/$BASE_REF"
+
   skill-scripts:
     name: Test skill scripts
     runs-on: ubuntu-latest
