@@ -10,6 +10,8 @@ Skills and plugins for Claude Code, Codex, and other coding agents.
 | [`writing-commit-messages`](skills/writing-commit-messages/SKILL.md) | Write Git commit messages using Conventional Commits prefixes such as `feat:` and `fix:`. |
 | [`creating-job-application-docs`](skills/creating-job-application-docs/SKILL.md) | Create Japanese résumés, career histories, and entry sheets as HTML/CSS documents ready to print or save as PDF. |
 
+A Japanese translation of [`implementing-in-phases`](docs/ja/implementing-in-phases.md) is available for reading. It isn't part of the distributed skill.
+
 ## Installation
 
 See the guide for your preferred distribution method.

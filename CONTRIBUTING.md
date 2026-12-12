@@ -18,6 +18,7 @@ plugins/<name>/skills/<name>/     # Generated: shared by Claude Code and Codex
 evals/<name>/evals.json           # Skill evaluations; excluded from packages
 evals/<name>/files/               # Input files for the evaluations
 tests/<name>/                     # Tests for the skill's scripts; excluded from packages
+docs/ja/<name>.md                 # Optional Japanese translation of SKILL.md; not distributed
 
 LICENSE                          # Canonical license text for all packages
 apm.yml                           # APM package manifest
@@ -42,7 +43,7 @@ For the same reason, use only Agent Skills specification fields in frontmatter: 
 
 ## Editing a skill
 
-1. Edit `skills/<name>/`. Do not edit generated copies.
+1. Edit `skills/<name>/`. Do not edit generated copies. If `docs/ja/<name>.md` exists, update it in the same change so that it matches SKILL.md.
 2. Bump `version` in both `plugins/<name>/.claude-plugin/plugin.json` and `plugins/<name>/plugin.json` to the same value. Use a patch bump for fixes and a minor bump for new features or behavior changes. Claude Code updates an installed plugin only when this version changes, so bump it for every change, including typo fixes. CI checks that `name`, `version`, `description`, `author`, and `keywords` match across both manifests, and fails a pull request that changes `skills/<name>/` without changing the version.
 3. Sync the generated copies:
 
