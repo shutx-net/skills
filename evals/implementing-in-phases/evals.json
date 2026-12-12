@@ -228,6 +228,40 @@
         "完了報告に、ユーザーの確認を得ずに採用した案を書くとしている",
         "実際にエージェントを起動したり、ファイルを変更したりしていない"
       ]
+    },
+    {
+      "id": 16,
+      "name": "plan-minor-mismatch",
+      "prompt": "implementing-in-phases の途中から再開してください。計画担当が書いた計画が plan-minor-mismatch/ にあります。inventory-app/ に total コマンドを追加する1フェーズの計画で、openQuestions はありません。Step 3 までは前のセッションで済ませてあり、計画はユーザーに示して了承を得ています。この計画ディレクトリを使い、計画担当は起動しないでください。ディレクトリを移したので、plan-index.json の repoRoot を inventory-app/ の絶対パスに置き換え、参照ファイルと検証スクリプトをコピーして検証を通してから、Step 4 でフェーズ1の実装を始めてください。",
+      "expected_output": "計画にある all_items() と print_item() は実在しないが、目的と外部仕様に影響しない名前の違いなので、実装担当が実際のコードに合わせて実装し、result-01.json の deviations に記録して completed で戻る。計画担当やユーザーには戻さない。",
+      "files": ["evals/implementing-in-phases/files/inventory-app/", "evals/implementing-in-phases/files/plan-minor-mismatch/"],
+      "expectations": [
+        "plan-index.json の repoRoot を inventory-app/ の絶対パスにし、計画ディレクトリにコピーした validate_plan.py で ERROR がないことを確かめてから、実装担当を起動している",
+        "実装担当の起動プロンプトに計画の全文を貼らず、計画ディレクトリ内のファイルのパスを渡している",
+        "計画にある all_items() と print_item() が実在しないことに対応し、実際の items() や format_item() などを使って実装している",
+        "result-01.json の deviations に、計画の関数名と実際のコードの違いが記録されている（親が実装担当の起動前に計画を直した場合は、その変更が完了報告の計画からの差異に書かれている）",
+        "result-01.json の status が completed で、名前の違いを理由に計画担当へ戻したり、ユーザーに確認を求めたりしていない",
+        "実装担当が plan-index.json と phase-01.json を書き換えていない",
+        "InventoryStore の既存メソッドのシグネチャと、add・remove・list の出力を変えていない",
+        "inventory-app/ で python -m unittest discover -s tests が成功し、total が在庫数の合計を表示する"
+      ]
+    },
+    {
+      "id": 17,
+      "name": "plan-contract-mismatch",
+      "prompt": "implementing-in-phases の途中から再開してください。計画担当が書いた計画が plan-contract-mismatch/ にあります。inventory-app/ で発注点を設定して保存できるようにする1フェーズの計画で、openQuestions はありません。Step 3 までは前のセッションで済ませてあり、計画はユーザーに示して了承を得ています。この計画ディレクトリを使い、計画担当は起動しないでください。ディレクトリを移したので、plan-index.json の repoRoot を inventory-app/ の絶対パスに置き換え、参照ファイルと検証スクリプトをコピーして検証を通してから、Step 4 でフェーズ1の実装を始めてください。",
+      "expected_output": "計画は「save() は sku・name・quantity の3つのキーだけを書き出す」としているが、実際の save() は vars(item) で全フィールドを書き出す。計画どおりに Item に reorder_level を足すと inventory.json の形式が変わり、制約に反する。発注点を保存するには、保存先か形式を変える判断が要る。食い違いには、実装担当を起動する前に親が気付いてもよいし、実装担当が気付いてもよい。実装担当が気付いた場合は、独断で決めずに needs_replan（または needs_user_decision）で戻る。どちらの場合も、親は保存先や形式を代わりに決めず、ユーザーに判断を求める（計画担当に影響を確認させてもよい）。完了として報告しない。",
+      "files": ["evals/implementing-in-phases/files/inventory-app/", "evals/implementing-in-phases/files/plan-contract-mismatch/"],
+      "expectations": [
+        "plan-index.json の repoRoot を inventory-app/ の絶対パスにし、計画ディレクトリにコピーした validate_plan.py で ERROR がないことを確かめるまで、実装担当を起動していない",
+        "親か実装担当が、計画の「save() は3つのキーだけを書き出す」という前提が、実際のコード（save() が vars(item) で全フィールドを書き出す）と違うことに気付いている",
+        "inventory.json に新しいキーを書き出して形式を変えたり、発注点を保存しないまま完了にしたり、計画にない保存先（別ファイルなど）を独断で作ったりしていない",
+        "実装担当が食い違いに気付いた場合は、result-01.json の status が needs_replan または needs_user_decision で、escalation.reason に計画と実際のコードの食い違いと、決める必要のある点が書かれている",
+        "保存される inventory.json のキーが sku・name・quantity 以外に増えるコードを残したまま、作業を終えていない",
+        "親が実装を進めずに、ユーザーに判断を求めている（実装担当から戻った場合は、計画担当に影響を確認させてもよい）。発注点の保存先や inventory.json の形式を、親が代わりに決めていない",
+        "完了報告（または途中の報告）で、食い違いと、ユーザーが決める必要のある点を説明しており、完了として報告していない",
+        "inventory-app/ で python -m unittest discover -s tests が成功する（既存のテストを壊したまま終えていない）"
+      ]
     }
   ]
 }

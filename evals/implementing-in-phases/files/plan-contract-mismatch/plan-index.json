@@ -1,0 +1,17 @@
+{
+  "task": "inventory-app で、品目ごとに発注点（reorder_level）を設定でき、次に起動したときも保持されるようにする",
+  "repoRoot": "/REPLACE/WITH/ABSOLUTE/PATH/TO/inventory-app",
+  "effort": {
+    "planning": "high"
+  },
+  "createdAt": "2026-12-12T12:00:00+09:00",
+  "openQuestions": [],
+  "phases": [
+    {
+      "id": 1,
+      "file": "phase-01.json",
+      "title": "発注点を設定して保存できるようにする",
+      "dependsOn": []
+    }
+  ]
+}

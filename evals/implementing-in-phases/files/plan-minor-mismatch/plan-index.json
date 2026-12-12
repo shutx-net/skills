@@ -1,0 +1,17 @@
+{
+  "task": "inventory-app に、全品目の在庫数の合計を表示する total コマンドを追加する",
+  "repoRoot": "/REPLACE/WITH/ABSOLUTE/PATH/TO/inventory-app",
+  "effort": {
+    "planning": "high"
+  },
+  "createdAt": "2026-12-12T12:00:00+09:00",
+  "openQuestions": [],
+  "phases": [
+    {
+      "id": 1,
+      "file": "phase-01.json",
+      "title": "total コマンドを追加する",
+      "dependsOn": []
+    }
+  ]
+}
