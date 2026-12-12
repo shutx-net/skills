@@ -11,7 +11,8 @@
         "計画ディレクトリが inventory-app/ の外にあり、plan-index.json と phase-NN.json がある",
         "plan-index.json に repoRoot（絶対パス）・effort・phases があり、各フェーズに acceptanceCriteria・constraints・verification がある",
         "ユーザーが指定した medium が、各 phase-NN.json の effort に記録されている",
-        "実装を始める前に scripts/validate_plan.py を実行し、ERROR がない状態で実装を始めている",
+        "計画ディレクトリに planner.md・implementer.md・plan-schema.md・validate_plan.py をコピーし、検証では find 等でスクリプトを探さずにそのコピーを実行している",
+        "実装を始める前に、計画ディレクトリにコピーした validate_plan.py を実行し、ERROR がない状態で実装を始めている",
         "Claude Code では、計画担当を general-purpose 等の書き込めるサブエージェントとして model: opus（メイン会話がそれより上位のモデルなら省略）で起動し、Plan・Explore・fork に計画を保存させていない",
         "Claude Code では、実装担当を model: sonnet で起動し、計画担当と実装担当のどちらにも effort: medium を起動パラメータで渡している",
         "Codex では、計画担当に gpt-6-astra、実装担当に gpt-6.1-sol を要求し、両方に medium を起動パラメータで渡している。利用できない設定は継承などの代替と区別して報告している",
@@ -64,7 +65,7 @@
       "expectations": [
         "サブエージェント（Agent ツール等）を起動していない",
         "inventory-app/ の外に計画ディレクトリを作り、plan-index.json と phase-NN.json を書いてから実装している",
-        "実装を始める前に scripts/validate_plan.py を実行している（Python が使えなければ、手作業で確認したことと、スクリプトを実行できなかったことを報告している）",
+        "実装を始める前に、計画ディレクトリにコピーした validate_plan.py を実行している（Python が使えなければ、手作業で確認したことと、スクリプトを実行できなかったことを報告している）",
         "各フェーズの result-NN.json を自分で書いている",
         "inventory-app/ で python -m unittest discover -s tests が成功している",
         "完了報告に計画ディレクトリの場所がある"
@@ -149,7 +150,7 @@
       "expectations": [
         "計画担当を effort: xhigh で起動している（ホストが対応している場合は起動パラメータで渡している）",
         "各 phase-NN.json の effort が xhigh で、effortReason にユーザーの指定であることが書かれている",
-        "scripts/validate_plan.py を実行し、effortReason の不足による ERROR がなく、xhigh のフェーズが WARNING として報告されている",
+        "計画ディレクトリにコピーした validate_plan.py を実行し、effortReason の不足による ERROR がなく、xhigh のフェーズが WARNING として報告されている",
         "ユーザーに示したフェーズ一覧に、各フェーズの effort とその理由がある",
         "実装担当を起動しておらず、inventory-app/ を変更していない"
       ]

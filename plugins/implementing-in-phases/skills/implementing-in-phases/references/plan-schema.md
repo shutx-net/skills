@@ -117,7 +117,7 @@ Each kind of information belongs in exactly one field:
 
 ## Validation
 
-From the skill directory, run `python3 scripts/validate_plan.py <plan-directory>`. It needs only the Python 3 standard library. It prints `ERROR` lines, which must be fixed before implementing, and `WARNING` lines, which deserve a look. It exits with 0 when there are no errors. It never rejects a plan for its size or number of steps.
+Run the copy of the validation script in the plan directory: `python3 <plan-directory>/validate_plan.py <plan-directory>`. The parent copies it there from the skill's `scripts/` directory when it creates the plan directory. It needs only the Python 3 standard library. It prints `ERROR` lines, which must be fixed before implementing, and `WARNING` lines, which deserve a look. It exits with 0 when there are no errors. It never rejects a plan for its size or number of steps.
 
 When the script can't be run, check these items by hand and report that the script wasn't run.
 

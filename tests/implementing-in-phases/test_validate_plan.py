@@ -6,6 +6,7 @@ as a separate process, and checks the exit status and the reported findings.
 
 import copy
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -16,9 +17,9 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "skills" / "implementing-in-phases" / "scripts" / "validate_plan.py"
 
 
-def run_validator(plan_dir):
+def run_validator(plan_dir, script=SCRIPT):
     completed = subprocess.run(
-        [sys.executable, str(SCRIPT), str(plan_dir)],
+        [sys.executable, str(script), str(plan_dir)],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         universal_newlines=True,
@@ -102,9 +103,9 @@ class Plan:
         for name, data in files.items():
             (self.dir / name).write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    def run(self):
+    def run(self, script=SCRIPT):
         self.write()
-        return run_validator(self.dir)
+        return run_validator(self.dir, script)
 
 
 class ValidatePlanTestCase(unittest.TestCase):
@@ -135,6 +136,17 @@ class ValidatePlanTestCase(unittest.TestCase):
         for fragment in fragments:
             self.assertIn(fragment, output)
         return output
+
+
+class CopiedScriptTest(ValidatePlanTestCase):
+    def test_copy_in_the_plan_directory_runs(self):
+        plan = self.two_phase_plan()
+        copy_path = plan.dir / "validate_plan.py"
+        shutil.copy(SCRIPT, copy_path)
+        for name in ("planner.md", "implementer.md", "plan-schema.md"):
+            (plan.dir / name).write_text("# {}\n".format(name), encoding="utf-8")
+        output = self.assert_ok(plan.run(script=copy_path))
+        self.assertIn("OK: 2 phase(s), 0 warning(s).", output)
 
 
 class PlanStructureTest(ValidatePlanTestCase):
