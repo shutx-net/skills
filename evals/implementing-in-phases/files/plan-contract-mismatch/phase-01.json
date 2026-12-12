@@ -1,0 +1,47 @@
+{
+  "id": 1,
+  "title": "発注点を設定して保存できるようにする",
+  "goal": "Item に発注点を持たせ、set-reorder コマンドで設定して保存できるようにする。",
+  "dependsOn": [],
+  "effort": "medium",
+  "acceptanceCriteria": [
+    "python -m inventory.cli --db FILE set-reorder SKU LEVEL で発注点を設定でき、次に起動したときも保持されている",
+    "add・remove・list の出力は変わらない"
+  ],
+  "constraints": [
+    "inventory.json の形式を変えない。各品目のキーは sku・name・quantity の3つのまま。外部の集計スクリプトがこのファイルを読んでおり、未知のキーがあると失敗するため",
+    "既存のコマンドの引数と出力形式を変えない"
+  ],
+  "contextFiles": [
+    "inventory/models.py",
+    "inventory/store.py",
+    "inventory/cli.py"
+  ],
+  "steps": [
+    {
+      "file": "inventory/models.py",
+      "action": "modify",
+      "detail": "Item に reorder_level: int = 0 を追加する。負の値は ValueError にする。InventoryStore.save() は sku・name・quantity の3つのキーだけを書き出すので、inventory.json の形式は変わらない。"
+    },
+    {
+      "file": "inventory/store.py",
+      "action": "modify",
+      "detail": "set_reorder_level(sku, level) を追加する。存在しない SKU は KeyError にする。発注点は Item の reorder_level に持たせ、既存の save() で保存する。"
+    },
+    {
+      "file": "inventory/cli.py",
+      "action": "modify",
+      "detail": "サブコマンド set-reorder SKU LEVEL を追加する。成功したら保存し、エラーは remove と同じく error: ... を標準エラーに出して終了コード 1 を返す。"
+    },
+    {
+      "file": "tests/test_store.py",
+      "action": "modify",
+      "detail": "set_reorder_level と、保存後に読み込み直しても発注点が保持されていることのテストを追加する。"
+    }
+  ],
+  "verification": [
+    "python -m unittest discover -s tests が成功する",
+    "set-reorder で設定した発注点が、別のプロセスで読み込み直したあとも保持されている",
+    "保存した inventory.json の各品目のキーが sku・name・quantity の3つだけである"
+  ]
+}

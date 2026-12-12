@@ -1,0 +1,41 @@
+{
+  "id": 1,
+  "title": "total コマンドを追加する",
+  "goal": "全品目の在庫数の合計を表示する total コマンドを追加する。",
+  "dependsOn": [],
+  "effort": "medium",
+  "acceptanceCriteria": [
+    "python -m inventory.cli --db FILE total が、全品目の在庫数の合計を1行で表示する。品目がなければ 0 を表示する",
+    "add・remove・list の出力は変わらない"
+  ],
+  "constraints": [
+    "既存のコマンドの引数と出力形式を変えない",
+    "InventoryStore の既存メソッドのシグネチャを変えない"
+  ],
+  "contextFiles": [
+    "inventory/store.py",
+    "inventory/cli.py",
+    "tests/test_cli.py"
+  ],
+  "steps": [
+    {
+      "file": "inventory/store.py",
+      "action": "modify",
+      "detail": "InventoryStore に total_quantity() を追加する。既存の all_items() が返す品目の quantity を合計して返す。"
+    },
+    {
+      "file": "inventory/cli.py",
+      "action": "modify",
+      "detail": "サブコマンド total を追加し、store.total_quantity() の結果を out に1行で書き出す。書き出し方は、既存の print_item() に合わせる。"
+    },
+    {
+      "file": "tests/test_cli.py",
+      "action": "modify",
+      "detail": "total の出力のテストを追加する（品目があるときと、ないとき）。"
+    }
+  ],
+  "verification": [
+    "python -m unittest discover -s tests が成功する",
+    "一時ファイルを --db に指定して add を2回実行したあと、total が2つの数量の合計を表示する"
+  ]
+}
