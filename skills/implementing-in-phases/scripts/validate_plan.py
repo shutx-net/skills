@@ -354,8 +354,10 @@ def check_open_questions(report, index):
     if questions:
         report.error(
             where,
-            "{} open question(s) remain. Ask the user, record the answers in the affected phases, "
-            "and empty openQuestions before implementing.".format(len(index["openQuestions"])),
+            "{} open question(s) remain. Ask the user, record the answers in the affected phases' "
+            "constraints, and empty openQuestions before implementing. Don't empty it without an "
+            "answer: if the user can't be asked, stop and report the questions, unless the user "
+            "asked you to proceed without asking.".format(len(index["openQuestions"])),
         )
 
 

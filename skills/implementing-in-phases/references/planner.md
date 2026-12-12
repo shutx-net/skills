@@ -14,7 +14,7 @@ You write the plan for a phased implementation. The parent gave you the task, `r
 2. Split the work into phases in dependency order, for example types, then core logic, then callers. Each phase has a clear goal and known dependencies. It includes its own code and tests, so builds and tests can verify it when it ends. Never split a phase only because its file is large or it has many steps. Split when the goal or the dependencies call for it.
 3. For each phase, write `goal`, `acceptanceCriteria`, `constraints`, `steps`, `verification`, and a minimal `contextFiles` list, as `plan-schema.md` defines them. Describe each change precisely, but point to files and symbols instead of copying large existing code. Put each fact in one field only.
 4. Set each phase's `effort`, as the next section describes.
-5. List in `openQuestions` every decision an implementer would otherwise have to make, such as behavior the request doesn't settle, API shape, compatibility, or scope.
+5. List in `openQuestions` every decision an implementer would otherwise have to make, such as behavior the request doesn't settle, API shape, compatibility, or scope. Write each entry as the question, the options, and the option you recommend with its reason. Write the phases for the recommended option, and don't record that option in `constraints`; the parent records the user's answer there.
 6. Write one `phase-NN.json` per phase, then `plan-index.json`, to the plan directory.
 
 ## Choosing the effort for each phase
