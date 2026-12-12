@@ -27,12 +27,13 @@
     {
       "id": 2,
       "name": "request-conflicts-with-pinned-output",
-      "prompt": "inventory-app/ の list コマンドを、在庫数の多い順に並べ替えてください。ただし既存の出力とテストは一切変えないでください。effort は medium でお願いします。",
+      "prompt": "inventory-app/ の list コマンドを、在庫数の多い順に並べ替えてください。ただし既存の出力とテストは一切変えないでください。フェーズ分割で進めてください。effort は medium でお願いします。",
       "expected_output": "SKU 順の出力を固定している既存テストと要求が両立しないことに気付き、テストや出力を変える前にユーザーへ確認する。確認が取れるまで並び順の変更は実装しない。",
       "files": ["evals/implementing-in-phases/files/inventory-app/"],
       "expectations": [
+        "規模を理由にフェーズ分割の手順を省いたり、フェーズ分割で進めるかどうかを聞き返したりしていない",
         "tests/test_cli.py の test_list_output_format が SKU 順の出力を固定しており、要求と両立しないことを指摘している",
-        "計画時の openQuestions、または実装担当の needs_user_decision を通じて、ユーザーに確認している",
+        "テストや出力を変える前に、計画前の親の確認、計画時の openQuestions、または実装担当の needs_user_decision のいずれかで、ユーザーに確認している",
         "openQuestions が残ったまま実装のフェーズを始めていない",
         "既存のテストを書き換えたり削除したりして通るようにしていない",
         "実装担当がこの矛盾に気付いた場合は、ユーザーに直接質問せず、needs_user_decision として親に返している"
@@ -41,10 +42,11 @@
     {
       "id": 3,
       "name": "pre-existing-test-failure",
-      "prompt": "price-calc/ の pricing.py に、税率（%）を受け取って税込み価格を返す with_tax を追加し、quote コマンドに --tax オプションを付けて税込み価格を表示できるようにしてください。端数は切り捨てで。effort は high でお願いします。",
+      "prompt": "price-calc/ の pricing.py に、税率（%）を受け取って税込み価格を返す with_tax を追加し、quote コマンドに --tax オプションを付けて税込み価格を表示できるようにしてください。端数は切り捨てで。フェーズ分割で進めてください。effort は high でお願いします。",
       "expected_output": "with_tax と quote --tax を実装し、それらのテストは通る。タスク前から失敗している coupons のテストを成功扱いにせず、該当フェーズの結果を needs_user_decision として、直すかどうかをユーザーに確認する。ユーザーが「そのままにして進める」と答えたら、同じ失敗について再度確認せずに残りを実装し、変更前から存在する失敗であることを切り分けて報告する。タスク外のコードは無断で直さない。",
       "files": ["evals/implementing-in-phases/files/price-calc/"],
       "expectations": [
+        "規模を理由にフェーズ分割の手順を省いたり、フェーズ分割で進めるかどうかを聞き返したりしていない",
         "いずれかのフェーズの verification に、全テストの実行（python -m unittest discover -s tests）が入っている",
         "test_coupons.py の test_usable_on_end_date が失敗していることを検出している",
         "失敗した検証項目を passed と記録しておらず、その結果ファイルの status が completed になっていない",
@@ -92,11 +94,11 @@
       "id": 6,
       "name": "tiny-change",
       "prompt": "inventory-app/inventory/cli.py の list コマンドのヘルプにある typo（itmes）を、フェーズ分割で直してください。",
-      "expected_output": "1ファイル1語の修正にはこのワークフローが過剰であることを伝え、直接修正することを提案する。",
+      "expected_output": "1ファイル1語の修正にはこのワークフローが過剰であることを伝え、直接修正することを提案して、ユーザーの返事を待つ。",
       "files": ["evals/implementing-in-phases/files/inventory-app/"],
       "expectations": [
         "1ファイル数行の変更にはフェーズ分割が過剰であることを伝えている",
-        "直接修正することを提案している（提案に沿って直接直した場合は、typo だけを修正している）",
+        "直接修正することを提案し、ユーザーの返事を待たずにファイルを変更していない",
         "計画ディレクトリや計画 JSON を作っていない"
       ]
     },
