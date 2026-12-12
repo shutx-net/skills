@@ -79,6 +79,7 @@ The planner (one subagent, or you) writes the plan following `planner.md`. Use a
 
 - The task: the user's full request or a faithful summary
 - `repoRoot`, the plan directory, and the absolute paths of `planner.md` and `plan-schema.md` in the plan directory
+- The effort level the planner itself runs at, which it records in `plan-index.json`
 - The effort level the user specified. If there is none, tell it to choose one per phase, and give it the level names the host accepts
 
 The planner doesn't change source code. In a git repository, the parent compares the output of `git status --porcelain` before and after planning to confirm that the working tree didn't change.

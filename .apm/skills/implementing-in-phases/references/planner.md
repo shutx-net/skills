@@ -1,6 +1,6 @@
 # Planner guide
 
-You write the plan for a phased implementation. The parent gave you the task, `repoRoot`, the plan directory, and the paths of this guide and `plan-schema.md`. It also gave you either the effort level the user specified or the effort levels the host accepts.
+You write the plan for a phased implementation. The parent gave you the task, `repoRoot`, the plan directory, the paths of this guide and `plan-schema.md`, and the effort level you run at, which you record as `effort.planning` in `plan-index.json`. It also gave you either the effort level the user specified or the effort levels the host accepts.
 
 ## Rules
 
