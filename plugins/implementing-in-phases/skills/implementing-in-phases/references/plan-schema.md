@@ -30,7 +30,7 @@ Files in the plan directory of the implementing-in-phases skill. The plan direct
 
 - `repoRoot`: Absolute path of the repository root. Every path in phase and result files is relative to it.
 - `effort`: The effort level the planner runs at. Each phase file records the level of its own implementer.
-- `openQuestions`: Decisions an implementer would otherwise have to make, such as behavior the request doesn't settle, API shape, compatibility, or scope. Must be empty before implementation starts.
+- `openQuestions`: Decisions an implementer would otherwise have to make, such as behavior the request doesn't settle, API shape, compatibility, or scope. Each entry gives the question, the options, and the planner's recommendation. Must be empty before implementation starts. Empty it only after the user answers, or after the user asked to proceed without being asked. In both cases, record the decision in the affected phases' `constraints`.
 - `phases`: `id` is a unique integer starting at 1. `title` and `dependsOn` must match the phase file.
 
 ## phase-NN.json
@@ -68,7 +68,7 @@ Each kind of information belongs in exactly one field:
 | `goal` | The purpose of the phase | Step-level detail |
 | `acceptanceCriteria` | Observable outcomes once the phase is done | How to check them |
 | `verification` | How to check the criteria: commands or manual steps | New requirements |
-| `constraints` | Rules the change must not break, including the user's decisions on scope | Tips |
+| `constraints` | Rules the change must not break, including the user's decisions on scope and any option adopted without the user's confirmation, marked as unconfirmed | Tips |
 | `notes` | Conventions and pitfalls | Requirements or constraints |
 
 `constraints` and `contextFiles` can be empty arrays. Omit `notes` when there is nothing to add.
