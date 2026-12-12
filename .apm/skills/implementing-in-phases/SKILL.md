@@ -1,125 +1,125 @@
 ---
 name: implementing-in-phases
-description: 実装タスクをフェーズ分割し、フェーズごとの計画JSONを一時ディレクトリに書き出してから段階的に実装する。「フェーズ分割で実装して」「計画を立ててから実装して」「implで」等の依頼や、中〜大規模で複数ステップに渡る実装・改修タスクを構造的に進めたいときに使用する。
+description: Splits an implementation task into phases, writes a JSON plan for each phase to a temporary directory, and implements the phases one at a time. Use for requests such as 「フェーズ分割で実装して」, 「計画を立ててから実装して」, or 「implで」, and for medium to large implementation or refactoring tasks with several steps that should proceed in a structured way.
 ---
 
 # implementing-in-phases — Phased Implementation
 
-実装タスクを「計画」と「実装」に分けるワークフロー。フェーズごとの計画JSONをgitリポジトリ外の一時ディレクトリに書き出し、構造を機械的に検証してから、フェーズ単位で実装する。
+A workflow that separates planning from implementation. Write a JSON plan for each phase to a temporary directory outside the git repository, validate its structure with a script, then implement one phase at a time.
 
-## 注意事項
+## Rules
 
-- コミット・プッシュはユーザーが依頼した場合のみ行う。
-- タスクのスコープが変わるような発見があれば、実装を進める前にユーザーに確認する。実装担当は自分で判断せず、親に戻す。
-- このワークフローが過剰なのは、テストを含めて1ファイル・数行で済む変更に限る。その場合はその旨を伝えて直接実装を提案し、ユーザーの返事を待つ。
-- それより大きいタスクで、ユーザーがこのスキルを名指しした場合（スラッシュコマンドでの呼び出しを含む）や、フェーズ分割・計画を立ててからの実装を依頼した場合は、ユーザーが明示した進め方を優先し、規模を理由に手順を省いたり進め方を聞き返したりしない。過剰だと思えば、一言添えて手順どおりに進める。
+- Commit or push only when the user asks.
+- If you find something that would change the task's scope, ask the user before implementing further. Implementers don't decide this themselves; they return to the parent.
+- This workflow is too much only for a change that fits in one file and a few lines, tests included. In that case, say so, propose implementing it directly, and wait for the user's reply.
+- For a larger task, when the user named this skill (including through its slash command) or asked for phases or a plan before implementing, follow the approach the user chose. Don't skip steps or ask again how to proceed because of the task's size. If the workflow seems like more than the task needs, say so briefly and follow the steps.
 
-## ユーザーに確認できない場合
+## When you can't ask the user
 
-ヘッドレス実行などでユーザーに質問できなくても、ユーザーが決めること（`openQuestions` と `needs_user_decision`）を親が代わりに決めない。ユーザーが選んでいない案が実装とテストに固まり、別の案を選ばれたときに作り直しになるため。
+Even when you can't ask the user, such as in a headless run, the parent doesn't make the user's decisions (`openQuestions` and `needs_user_decision`) for them. An option the user didn't choose would get built into the implementation and tests, and would have to be redone if the user chose another.
 
-- 実装前なら始めずに、実装の途中なら次のフェーズへ進まずに止まる。残った質問と示された案、ここまでの結果、計画ディレクトリの場所を報告する。
-- ユーザーが確認せずに進めるよう依頼していた場合に限り、案を採用して進めてよい。`openQuestions` は計画担当の推奨案、`needs_user_decision` は変更が小さく戻しやすい案を採用し、タスクの前からある失敗は直さない。採用した案は「ユーザー未確認」と明記して影響するフェーズの `constraints` に記録し、`openQuestions` を空にして再検証する。完了報告にも書く。
+- Stop. Before implementation, don't start it; during implementation, don't move on to the next phase. Report the remaining questions and the options offered, the results so far, and the plan directory.
+- Only if the user asked you to proceed without asking, adopt an option and proceed: for `openQuestions`, the planner's recommendation; for `needs_user_decision`, the option with the smallest change that is easiest to undo. Leave failures that predate the task unfixed. Record each adopted option in the affected phases' `constraints`, marked as unconfirmed by the user, empty `openQuestions`, and validate again. List them in the completion report as well.
 
-## 役割
+## Roles
 
-| 役割 | 担う作業 |
+| Role | Responsibilities |
 | --- | --- |
-| 親（この会話） | 計画の検証と確認、フェーズごとの結果確認、ユーザーとのやり取り、完了報告 |
-| 計画担当 | 調査・設計・フェーズ分割、フェーズごとのeffortの決定、計画の見直し、原因の分析、重要な変更の最終レビュー |
-| 実装担当 | 1フェーズ分の実装とテスト |
+| Parent (this conversation) | Validating and confirming the plan, checking each phase's result, talking with the user, the completion report |
+| Planner | Investigation, design, and the phase split; each phase's effort; plan revisions; root-cause analysis; final review of important changes |
+| Implementer | Implementation and tests for one phase |
 
-- **サブエージェントを使う場合**: 計画担当と実装担当（1フェーズにつき1体）をサブエージェントとして起動する。親のモデルは変えない。
-- **サブエージェント機構が無いか、ユーザーが使わないと指定した場合**: すべての役割を自分で順に担う。モデルは切り替えず、ホスト別ガイドも読まない。計画のeffortは作業の深さの目安とし、パラメータで適用できなかったことを完了報告に書く。
-- ユーザーが明示した指定（モデル・effort・進め方）と、ホスト側の強制設定や制限を優先する。適用を確認できない設定を、適用済みとして報告しない。
-- サブエージェントの質問は親に戻し、親がユーザーに確認する。
+- **With subagents**: launch the planner and the implementers (one per phase) as subagents. Don't change the parent's model.
+- **Without a subagent mechanism, or when the user says not to use subagents**: take every role yourself, in order. Don't switch models, and don't read a host guide. Treat the plan's effort as a guide to how deeply to work, and say in the completion report that it couldn't be applied as a parameter.
+- The user's explicit choices (model, effort, approach) and the host's enforced settings and limits take precedence. Don't report a setting as applied unless you confirmed it.
+- Subagents' questions come back to the parent, and the parent asks the user.
 
-## ホスト別の起動設定
+## Launch settings by host
 
-サブエージェントを使う場合は、Step 0の前に実行環境のガイドを**1つだけ**読む。起動設定だけを確認する依頼では、ユーザーが指定したホストのガイドを読む。
+With subagents, read exactly **one** guide, the one for your host, before Step 0. It gives model names, launch arguments, and how to resume a subagent. When the user only wants to check launch settings, read the guide for the host the user named.
 
-| ホスト | 読むガイド |
+| Host | Guide |
 | --- | --- |
 | Claude Code | `LOAD references/claude-code.md` |
 | Codex | `LOAD references/codex.md` |
 
-その他のホストでは起動ツールの仕様に従い、存在しない引数は使わない。モデルを選べるなら計画担当に推論重視のモデル、実装担当に通常のコーディング用モデルを使い、選べなければ親のモデルを継承する。
+On other hosts, follow the launch tool's specification, and don't use arguments it doesn't have. If you can choose models, use a reasoning-focused model for the planner and a regular coding model for implementers; otherwise, inherit the parent's model.
 
-各役割の手順と検証スクリプトは次のファイルにある。Step 1 で計画ディレクトリにコピーし、サブエージェントには内容を貼らずにパスを渡す。
+The role guides and the validation script are in these files. Copy them to the plan directory in Step 1, and give subagents their paths instead of pasting their contents.
 
-| 内容 | ファイル |
+| Contents | File |
 | --- | --- |
-| 計画担当の手順 | `LOAD references/planner.md` |
-| 実装担当の手順 | `LOAD references/implementer.md` |
-| 計画・結果ファイルの形式と検証項目 | `LOAD references/plan-schema.md` |
-| 計画と結果ファイルの検証スクリプト | `scripts/validate_plan.py` |
+| Planner's guide | `LOAD references/planner.md` |
+| Implementer's guide | `LOAD references/implementer.md` |
+| Format and checks for plan and result files | `LOAD references/plan-schema.md` |
+| Validation script for plan and result files | `scripts/validate_plan.py` |
 
-## ワークフロー
+## Workflow
 
-### Step 0: effortレベルの決定
+### Step 0: Choose effort levels
 
-ユーザーのプロンプトにeffortの指定があるか確認する。なくても質問しない。
+Check whether the user's prompt specifies an effort level. If it doesn't, don't ask.
 
-- **指定がある場合**: そのレベルを全役割・全フェーズに使う。依頼文の「effort は high」などは、親の会話の設定ではなく、このワークフローの全役割への指定と読む。「軽く」「入念に」等の度合いの表現も指定とみなしてよい。
-- **指定がない場合**: 計画担当は `high` で起動する。実装担当のeffortは、計画担当がフェーズごとに決めて `phase-NN.json` に書く（基準は `planner.md`）。通常は `medium` か `high` で、`xhigh` と `max` は理由のある例外。
+- **Specified**: use that level for every role and phase. Read a mention of effort in the request, such as 「effort は high」, as a setting for every role in this workflow, not for the parent's conversation. Expressions of degree, such as 「軽く」 (lightly) or 「入念に」 (thoroughly), also count.
+- **Not specified**: launch the planner at `high`. The planner chooses each implementer's effort per phase and writes it to `phase-NN.json` (criteria in `planner.md`). It's usually `medium` or `high`; `xhigh` and `max` are exceptions that need a reason.
 
-effortは、起動のたびにホストのeffortパラメータで渡す（プロンプトに書くだけでは設定されない）。その仕組みがないホストでは、起動プロンプトに書く。受け付けられないレベルは受け付ける下位のレベルに置き換え、完了報告に書く。
+Pass effort through the host's effort parameter every time you launch a subagent; writing it in the prompt doesn't set it. On a host without such a parameter, write it in the launch prompt. Replace a level the host or model doesn't accept with the nearest lower level it accepts, and say so in the completion report.
 
-### Step 1: 計画ディレクトリの用意
+### Step 1: Prepare the plan directory
 
-計画JSONは**gitリポジトリの外**に置き、リポジトリ内には作らない。
+Put the plan JSON **outside the git repository**. Never create it inside the repository.
 
-- 環境の作業用一時ディレクトリ（scratchpad等）があればその下、なければ `/tmp` の下に `mkdir -p` で作る（例: `/tmp/implementing-in-phases/<YYYYMMDD-HHMMSS>/`）。計画ディレクトリとリポジトリのルート（`repoRoot`）の絶対パスを控える。
-- `planner.md`・`implementer.md`・`plan-schema.md`・`validate_plan.py` を計画ディレクトリにコピーし、以降はそのコピーを使う。コピー元は、Claude Code では `${CLAUDE_SKILL_DIR}`、その他のホストではこのSKILL.mdがあるディレクトリ。作業ディレクトリ外の読み取りと、スキルの場所の探し直しをなくすため。
-- 読み取り専用のモード等で書き込めない場合は、ユーザーに伝えて書き込める状態にしてもらう。
+- Create the plan directory with `mkdir -p` under the environment's temporary working directory (such as a scratchpad) if there is one, otherwise under `/tmp` (for example `/tmp/implementing-in-phases/<YYYYMMDD-HHMMSS>/`). Note the absolute paths of the plan directory and the repository root (`repoRoot`).
+- Copy `references/planner.md`, `references/implementer.md`, `references/plan-schema.md`, and `scripts/validate_plan.py` to the plan directory, and use those copies from then on. Copy them from `${CLAUDE_SKILL_DIR}` on Claude Code, and from the directory containing this SKILL.md on other hosts. This avoids reading outside the working directory and searching for the skill again later.
+- If you can't write, for example in a read-only mode, tell the user and ask them to make writing possible.
 
-### Step 2: 計画立案
+### Step 2: Write the plan
 
-計画担当（サブエージェント1体、または自分）が `planner.md` に従って計画を書く。計画を保存できるよう、書き込めるエージェント種別を使う。渡す情報:
+The planner (one subagent, or you) writes the plan following `planner.md`. Use an agent type that can write files, so the planner can save the plan. Give it:
 
-- タスク内容（依頼の全文または忠実な要約）
-- `repoRoot`、計画ディレクトリ、計画ディレクトリ内の `planner.md` と `plan-schema.md` の絶対パス
-- ユーザーが指定したeffort。なければ、フェーズごとに決めるよう伝え、ホストが受け付けるレベル名を渡す
+- The task: the user's full request or a faithful summary
+- `repoRoot`, the plan directory, and the absolute paths of `planner.md` and `plan-schema.md` in the plan directory
+- The effort level the user specified. If there is none, tell it to choose one per phase, and give it the level names the host accepts
 
-計画担当はソースコードを変更しない。gitで管理されている場合、親は計画の前後で `git status --porcelain` の出力を比べ、作業ツリーが変わっていないことを確かめる。
+The planner doesn't change source code. In a git repository, the parent compares the output of `git status --porcelain` before and after planning to confirm that the working tree didn't change.
 
-### Step 3: 計画の検証と確認
+### Step 3: Validate and confirm the plan
 
-1. 計画ディレクトリのコピーで検証スクリプトを実行する: `python3 <計画ディレクトリ>/validate_plan.py <計画ディレクトリ>`（標準ライブラリだけで動く）。
-   - コピーがなければ、Step 1 のコピー元からコピーし直す。`find` 等でスキルのディレクトリを探さない（古い版を拾うおそれがある）。
-   - ERROR は計画担当に直させるか自分で直し、再実行する。ERROR が残る計画では実装を始めない。WARNING は内容を確認し、必要なら直す。
-   - Python が使えない場合は、`plan-schema.md` の Validation の項目を自分で確認し、スクリプトを実行できなかったことを完了報告に書く。
-2. `openQuestions` が残っていれば、ユーザーに確認する。回答を影響するフェーズの `constraints` に記録し、計画担当の推奨案と違う回答なら、計画担当にそのフェーズを更新させる。`openQuestions` を空にしてから再検証する。回答を得ないまま空にしない（検証スクリプトは、回答を得て空にしたのか、消しただけなのかを区別できない）。ユーザーに質問できない場合は「ユーザーに確認できない場合」に従う。
-3. フェーズ一覧（タイトル・目的・依存関係・effort）をユーザーに簡潔に示す。`xhigh` と `max` のフェーズは理由も示す。
-4. `max` のフェーズは、ユーザーが `max` を指定した場合を除き、起動前にユーザーに確認する。断られた場合と質問できない場合は、`effort` を `xhigh` に書き換えて再検証し、完了報告に書く。
-5. 計画に明らかな問題（タスクとの乖離、過剰な分割など）があれば、先へ進む前に直す。
+1. Run the plan directory's copy of the validation script: `python3 <plan-directory>/validate_plan.py <plan-directory>` (it needs only the standard library).
+   - If the copy is missing, copy it again from the Step 1 source. Don't search for the skill directory with `find` or similar, which can pick up an old version.
+   - Have the planner fix each ERROR, or fix it yourself, and run the script again. Don't start implementing while any ERROR remains. Review each WARNING and fix it if needed.
+   - If Python isn't available, check the items under Validation in `plan-schema.md` yourself, and say in the completion report that the script wasn't run.
+2. If `openQuestions` remain, ask the user. Record each answer in the affected phases' `constraints`, and if an answer differs from the planner's recommendation, have the planner update those phases. Empty `openQuestions`, then validate again. Never empty it without an answer: the script can't tell answered questions from deleted ones. If you can't ask the user, follow "When you can't ask the user".
+3. Show the user a short phase list (title, goal, dependencies, effort). Give the reason for any `xhigh` or `max` phase.
+4. Before launching a `max` phase, ask the user, unless the user specified `max`. If the user declines or can't be asked, change that phase's `effort` to `xhigh`, validate again, and say so in the completion report.
+5. Fix obvious problems in the plan, such as drifting from the task or splitting it too finely, before going on.
 
-### Step 4: フェーズごとの実装
+### Step 4: Implement each phase
 
-フェーズを `dependsOn` の順に進め、フェーズごとに次を繰り返す。
+Work through the phases in `dependsOn` order, repeating these steps for each phase.
 
-1. **実装担当に任せる**（1フェーズ = 1体。サブエージェントがなければ自分）。`implementer.md` に従わせ、担当の `phase-NN.json` の `effort` で起動する。計画や結果の全文は貼らず、計画ディレクトリ内の `implementer.md`・`plan-schema.md`・`plan-index.json`・担当の `phase-NN.json`・依存先の `result-NN.json` の絶対パスと、書き出す `result-NN.json` のパスを渡す。
-2. **結果を確認する**。
-   - `result-NN.json` がないまま戻った場合（質問で終わった場合を含む）は、やり直さずに同じ実装担当を再開させる。質問には計画をもとに親が答え、ユーザーの判断が必要なものだけをユーザーに確認する。
-   - 計画ディレクトリの検証スクリプトを再実行し、`result-NN.json` の形式も確かめる。
-   - 報告と実際の差分（`git status`・`git diff` 等）を照合し、報告にない変更や計画外の変更がないか確かめる。
-3. **`status` に応じて判断する**。
-   - `completed`: 次のフェーズへ進む。
-   - `unverified`: 実行できなかった検証を親が実行できるか確かめる。できなければユーザーに伝え、進めるかどうかを決める。
-   - `needs_replan`: 計画担当に影響を確認させて関連するフェーズを更新させ、再検証してから後続へ進む。
-   - `needs_user_decision`: ユーザーに確認する。タスクの前からある失敗だけが理由なら、直すか、そのままにして進めるかを確認する。直すなら、計画担当に計画を更新させて再検証する。そのままにするなら、その決定を残りのフェーズの `constraints` に記録して再検証し、次へ進む。`verification` は書き換えず、既知の失敗を合格扱いにしない。後続のフェーズが同じ理由で返したら、記録した失敗と同じことを確かめ、再度確認せずに進む。質問できない場合は「ユーザーに確認できない場合」に従う。
-   - `blocked`: 環境の不足や権限エラーを切り分ける。モデルを変えるだけで解決しようとしない。
-   - `failed`: 差分・再現手順・失敗ログ・試した内容を計画担当に渡して原因を分析させる。必要なら計画を更新して再検証し、そのフェーズをやり直す。計画担当がeffortを変えたら、新しい実装担当をそのレベルで起動する。
+1. **Delegate to an implementer** (one per phase, or yourself without subagents). Have it follow `implementer.md`, and launch it at the `effort` in its `phase-NN.json`. Don't paste plan or result contents. Give it the absolute paths of `implementer.md`, `plan-schema.md`, `plan-index.json`, its `phase-NN.json`, and the `result-NN.json` of each phase it depends on, all in the plan directory, plus the path of the `result-NN.json` to write.
+2. **Check the result.**
+   - If the implementer returned without `result-NN.json`, including when it ended with a question, don't redo the phase; resume the same implementer. Answer its questions from the plan, and ask the user only what needs the user's decision.
+   - Run the plan directory's validation script again, and check the format of `result-NN.json` too.
+   - Compare the report with the actual changes (`git status`, `git diff`, and so on), and look for changes the report doesn't mention or the plan doesn't include.
+3. **Act on `status`.**
+   - `completed`: go on to the next phase.
+   - `unverified`: check whether the parent can run the verification that wasn't run. If not, tell the user and decide whether to go on.
+   - `needs_replan`: have the planner assess the impact and update the affected phases, validate again, then go on.
+   - `needs_user_decision`: ask the user. If the only reason is a failure that predates the task, ask whether to fix it or leave it and go on. To fix it, have the planner update the plan and validate again. To leave it, record that decision in the remaining phases' `constraints`, validate again, and go on. Don't rewrite `verification`, and don't treat the known failure as passing. When a later phase returns for the same reason, confirm that it's the failure you recorded, and go on without asking again. If you can't ask the user, follow "When you can't ask the user".
+   - `blocked`: isolate the missing tools, services, or permission errors. Don't try to solve it only by switching models.
+   - `failed`: give the planner the diff, the reproduction steps, the failure logs, and what was tried, and have it find the cause. Update the plan if needed, validate again, and redo the phase. If the planner changed the phase's effort, launch a new implementer at that level.
 
-依存が互いに独立なフェーズは、変更するファイルが重ならない場合に限り並行して進めてよい（重なりは検証スクリプトが WARNING で示す）。検証コマンドがビルド出力・データベース・ポート等を共有する場合は並行させない。
+Phases that don't depend on each other may run in parallel only when they change different files (the validation script warns about overlaps). Don't run them in parallel when their verification commands share build output, a database, ports, or the like.
 
-### Step 5: 全体の検証と完了報告
+### Step 5: Verify everything and report
 
-- 全フェーズの完了後、プロジェクトのテスト・リント等の全体検証を実行する。
-- 公開API・データ移行・セキュリティに関わる重要な変更は、必要に応じて計画担当と同じモデルにレビューさせる。セキュリティでより深いレビューが必要なら、ユーザーに確認したうえで `max` の新しいエージェントに任せてよい。
-- 完了報告に含めるもの:
-  - 実装したフェーズと変更ファイルの全体像
-  - 検証結果（実行できなかった検証と、ユーザーの決定で残した既存の失敗は、成功と区別する）
-  - 計画からの差異と、ユーザーの確認を得ずに採用した案
-  - 各役割に要求したモデルとeffort（実装担当はフェーズごと）と、そのうち適用を確認できたもの
-  - 計画ディレクトリの場所
+- After every phase is done, run the project's full checks, such as tests and lint.
+- Have the planner's model review important changes as needed, such as changes to a public API, data migrations, or security. For a security change that needs a deeper review, you may hand it to a new agent at `max` after asking the user.
+- Include in the completion report:
+  - The phases implemented and an overview of the changed files
+  - Verification results, keeping verification that wasn't run and pre-existing failures the user chose to leave apart from successes
+  - Deviations from the plan, and options adopted without the user's confirmation
+  - The model and effort requested for each role (per phase for implementers), and which of them you confirmed were applied
+  - The plan directory
