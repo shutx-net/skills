@@ -38,7 +38,7 @@ description: 実装タスクをフェーズ分割し、フェーズごとの計�
 | `references/planner.md` | 計画担当の手順（`LOAD references/planner.md`） |
 | `references/implementer.md` | 実装担当の手順（`LOAD references/implementer.md`） |
 | `references/plan-schema.md` | 計画・結果ファイルの形式と検証項目（`LOAD references/plan-schema.md`） |
-| `scripts/validate_plan.py` | 計画と結果ファイルの検証スクリプト |
+| `scripts/validate_plan.py` | 計画と結果ファイルの検証スクリプト（Step 1 で計画ディレクトリにコピーして使う） |
 
 ## ワークフロー
 
@@ -57,7 +57,7 @@ effortは、サブエージェントを起動するたびにホストのeffort�
 
 - 環境が用意する作業用一時ディレクトリ（scratchpad等）があればその下、なければ `/tmp` の下に作る。例: `/tmp/implementing-in-phases/<YYYYMMDD-HHMMSS>/`
 - `mkdir -p` で作成し、計画ディレクトリとリポジトリのルート（`repoRoot`）の絶対パスを控える。
-- このスキルの `references/planner.md`・`references/implementer.md`・`references/plan-schema.md` を計画ディレクトリにコピーする。サブエージェントが読むファイルを1か所にまとめ、作業ディレクトリ外の読み取りを最小限にするため。
+- このスキルの `references/planner.md`・`references/implementer.md`・`references/plan-schema.md`・`scripts/validate_plan.py` を計画ディレクトリにコピーする。コピー元は、Claude Code では `${CLAUDE_SKILL_DIR}`、その他のホストではこのSKILL.mdがあるディレクトリ。サブエージェントが読むファイルと検証スクリプトを1か所にまとめ、作業ディレクトリ外の読み取りと、あとでスキルの場所を探し直すことをなくすため。以降の手順では計画ディレクトリのコピーを使う。
 - 読み取り専用のモード等で書き込めない場合は、ユーザーにそのことを伝え、書き込める状態にしてもらう。
 
 ### Step 2: 計画立案
@@ -72,7 +72,8 @@ effortは、サブエージェントを起動するたびにホストのeffort�
 
 ### Step 3: 計画の検証と確認
 
-1. 検証スクリプトを実行する。このSKILL.mdがあるディレクトリを基準に `python3 scripts/validate_plan.py <計画ディレクトリ>`（Python 3 の標準ライブラリだけで動く）。
+1. 検証スクリプトを実行する。Step 1 で計画ディレクトリにコピーしたものを `python3 <計画ディレクトリ>/validate_plan.py <計画ディレクトリ>` で実行する（Python 3 の標準ライブラリだけで動く）。
+   - スキルのディレクトリを探し直さない。コピーがなければ、Step 1 のコピー元からコピーし直す（`find` 等で探すと古い版を拾うおそれがある）。
    - ERROR があれば、計画担当に修正させるか自分で直し、再実行する。ERROR が残っている計画では実装を始めない。
    - WARNING は内容を確認し、必要なら直す。
    - Python が使えない場合は、`plan-schema.md` の Validation の項目を自分で確認し、スクリプトを実行できなかったことを完了報告に書く。
@@ -92,7 +93,7 @@ effortは、サブエージェントを起動するたびにホストのeffort�
    effortは、担当の `phase-NN.json` の `effort` を使う。
 2. **結果を確認する**。
    - `result-NN.json` がないまま戻った場合（質問や確認で終わった場合を含む）は、フェーズをやり直さず、同じ実装担当を再開して続けさせる。質問には計画をもとに親が答え、ユーザーの判断が必要なものだけをユーザーに確認する。
-   - 検証スクリプトを再実行し、`result-NN.json` の形式も確認する。
+   - 計画ディレクトリの検証スクリプトを再実行し、`result-NN.json` の形式も確認する。
    - 報告と実際の差分（`git status`・`git diff` 等）を照合し、報告にない変更や計画外の変更がないか確かめる。
 3. **`status` に応じて判断する**。
    - `completed`: 次のフェーズへ進む。
